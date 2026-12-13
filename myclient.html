@@ -2898,7 +2898,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       toast("The game is still loading. Try again in a moment.");
       return;
     }
-    closePage();
+    shell.classList.remove("mc-page-on");
     var want = kind === "multi" ? "multi" : "worlds";
     if (engineScreen === want) {
       worldsView = true;
@@ -3746,9 +3746,6 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     openWorlds: function () { openGameScreen("single"); },
     openServers: function () { openGameScreen("multi"); },
     backToClient: function () { worldsView = false; updateShell(); },
-    inWorldScreen: function () { return worldsView && engineScreen !== "title"; },
-    titleVisible: titleLogoVisible,
-    markTitle: function () { engineScreen = "title"; },
     notify: toast,
     shot: shot,
     save: save,
@@ -4335,15 +4332,6 @@ var PANORAMA = [
     }).observe(shell, { attributes: true, attributeFilter: ["class"] });
   })();
 
-  /* If the game goes back to its title screen while its world or server
-     screen should be open, the client screen comes back at once. */
-  setInterval(function () {
-    if (!window.MyClient || !window.__eaglerGameReady) return;
-    if (!window.MyClient.inWorldScreen || !window.MyClient.inWorldScreen()) return;
-    if (!window.MyClient.titleVisible || !window.MyClient.titleVisible()) return;
-    window.MyClient.markTitle();
-    window.MyClient.backToClient();
-  }, 900);
 
   (function backPill() {
     var pill = document.getElementById("mc-back");
