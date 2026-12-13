@@ -1221,14 +1221,18 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
 		<div class="phone" aria-hidden="true"></div>
 		<div><strong>Rotate your device</strong>Eaglercraft requires landscape mode on phones.</div>
 	</div>
-<!-- MyClient overlay: client-side HUD, mod menu and visual mods. -->
+<!-- MyClient overlay v2: HUD, mod panel, layout editor, minimap, performance mode. -->
 <style id="mc-style">
   #mc-root {
-    --mc-accent: #6ee7b7;
-    --mc-accent-dim: rgba(110, 231, 183, 0.55);
-    --mc-text: #e7eef5;
-    --mc-soft: #8b9aa8;
+    --mc-a1: #6ee7f7;
+    --mc-a2: #a78bfa;
+    --mc-a3: #f0abfc;
+    --mc-text: #eef2f7;
+    --mc-soft: #97a5b6;
+    --mc-line: rgba(255, 255, 255, 0.1);
+    --mc-glass: rgba(14, 18, 26, 0.62);
     --mc-scale: 1;
+    --mc-blur: 10px;
     position: fixed;
     inset: 0;
     z-index: 2147483000;
@@ -1238,103 +1242,145 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     font-size: 13px;
     line-height: 1.35;
     -webkit-font-smoothing: antialiased;
+    transition: opacity 160ms linear;
   }
+  #mc-root.mc-hidden { opacity: 0; visibility: hidden; }
+  #mc-root.mc-perf { --mc-blur: 0px; --mc-glass: rgba(9, 12, 18, 0.82); }
   #mc-root * { box-sizing: border-box; }
+
+  /* ---------- themes ---------- */
+  #mc-root.mc-theme-aurora { --mc-a1: #6ee7f7; --mc-a2: #a78bfa; --mc-a3: #f0abfc; }
+  #mc-root.mc-theme-ember { --mc-a1: #fbbf24; --mc-a2: #fb7185; --mc-a3: #f97316; }
+  #mc-root.mc-theme-frost { --mc-a1: #93c5fd; --mc-a2: #5eead4; --mc-a3: #c7d2fe; }
+  #mc-root.mc-theme-grove { --mc-a1: #6ee7b7; --mc-a2: #38bdf8; --mc-a3: #a3e635; }
+  #mc-root.mc-theme-mono { --mc-a1: #e5e7eb; --mc-a2: #9ca3af; --mc-a3: #f3f4f6; }
+
+  /* ---------- shared panel look ---------- */
+  .mc-panel {
+    position: absolute;
+    border-radius: 11px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)), var(--mc-glass);
+    border: 1px solid var(--mc-line);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(var(--mc-blur));
+    -webkit-backdrop-filter: blur(var(--mc-blur));
+    transform-origin: top left;
+    transition: box-shadow 120ms linear, border-color 120ms linear;
+  }
+  .mc-panel.mc-off { display: none; }
 
   /* ---------- HUD ---------- */
   #mc-hud {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    display: none;
+    min-width: 138px;
+    padding: 8px 11px 7px;
+    display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 8px 11px;
-    min-width: 132px;
-    border-radius: 9px;
-    background: rgba(9, 12, 16, 0.62);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
-    backdrop-filter: blur(7px);
-    transform-origin: top left;
     transform: scale(var(--mc-scale));
   }
-  #mc-hud.on { display: flex; }
-  #mc-hud .row { display: flex; justify-content: space-between; gap: 14px; }
-  #mc-hud .row[hidden] { display: none; }
-  #mc-hud .k { color: var(--mc-soft); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
-  #mc-hud .v { color: #fff; font-variant-numeric: tabular-nums; }
-  #mc-hud .v.good { color: var(--mc-accent); }
-
-  /* ---------- Minimap ---------- */
-  #mc-minimap-wrap {
+  #mc-hud::before {
+    content: "";
     position: absolute;
-    top: 10px;
-    right: 10px;
-    display: none;
+    left: 9px;
+    right: 9px;
+    top: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--mc-a1), var(--mc-a2), var(--mc-a3));
+    opacity: 0.85;
+  }
+  #mc-hud .row { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; }
+  #mc-hud .row[hidden] { display: none; }
+  #mc-hud .k { color: var(--mc-soft); font-size: 10px; letter-spacing: 0.09em; text-transform: uppercase; }
+  #mc-hud .v { color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+  #mc-hud .v.good { color: var(--mc-a1); }
+
+  /* ---------- minimap ---------- */
+  #mc-minimap-wrap {
+    width: 156px;
+    display: flex;
     flex-direction: column;
     align-items: center;
     gap: 5px;
-    transform-origin: top right;
+    padding: 6px 6px 4px;
     transform: scale(var(--mc-scale));
   }
-  #mc-minimap-wrap.on { display: flex; }
   #mc-minimap {
-    width: 138px;
-    height: 138px;
+    width: 144px;
+    height: 144px;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 45%, rgba(24, 46, 40, 0.9), rgba(5, 9, 11, 0.94));
-    border: 1px solid rgba(120, 235, 195, 0.55);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 0 24px rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(5px);
+    background: radial-gradient(circle at 50% 45%, rgba(28, 38, 52, 0.9), rgba(6, 9, 14, 0.95));
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.6);
+  }
+  #mc-minimap-wrap::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 50%;
+    width: 0;
+    height: 0;
+    margin-left: -6px;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 10px solid var(--mc-a1);
+    filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.6));
   }
   #mc-minimap-hint {
-    font-size: 9px;
-    letter-spacing: 0.14em;
+    font-size: 8.5px;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: rgba(175, 220, 205, 0.62);
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    color: var(--mc-soft);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
   }
-  #mc-minimap-hint.live { color: var(--mc-accent); }
+  #mc-minimap-hint.live { color: var(--mc-a1); }
 
-  /* ---------- Keystrokes ---------- */
+  /* ---------- keystrokes ---------- */
   #mc-keys {
-    position: absolute;
-    left: 10px;
-    bottom: 10px;
-    display: none;
+    display: flex;
     flex-direction: column;
     gap: 5px;
-    transform-origin: bottom left;
+    padding: 7px;
     transform: scale(var(--mc-scale));
   }
-  #mc-keys.on { display: flex; }
   #mc-keys .krow { display: flex; gap: 5px; }
   .mc-key {
-    min-width: 27px;
-    height: 27px;
+    min-width: 28px;
+    height: 28px;
     padding: 0 7px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 11px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    background: rgba(9, 12, 16, 0.55);
-    color: #b8c6d4;
-    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
-    transition: background 70ms linear, color 70ms linear, transform 70ms linear;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(12, 16, 22, 0.62);
+    color: #c3cfdc;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transition: background 60ms linear, color 60ms linear, transform 60ms linear, border-color 60ms linear;
   }
   .mc-key.on {
-    background: var(--mc-accent);
-    border-color: rgba(200, 255, 232, 0.9);
-    color: #06231a;
+    background: linear-gradient(180deg, var(--mc-a1), var(--mc-a2));
+    border-color: rgba(255, 255, 255, 0.75);
+    color: #08131c;
     transform: translateY(1px);
-    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 0 12px rgba(255, 255, 255, 0.18);
   }
-  .mc-key.wide { min-width: 74px; }
+  .mc-key.wide { min-width: 78px; }
 
-  /* ---------- Crosshair ---------- */
+  /* ---------- shortcuts ---------- */
+  #mc-shortcuts {
+    padding: 7px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-width: 320px;
+    transform: scale(var(--mc-scale));
+  }
+  #mc-shortcuts .mc-key { cursor: pointer; }
+  #mc-shortcuts .mc-key:active { transform: translateY(1px); }
+
+  /* ---------- crosshair ---------- */
   #mc-crosshair {
     position: absolute;
     left: 50%;
@@ -1343,137 +1389,176 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     height: 7px;
     margin: -3.5px 0 0 -3.5px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.9);
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
-    display: none;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 6px rgba(255, 255, 255, 0.35);
   }
-  #mc-crosshair.on { display: block; }
+  #mc-crosshair.mc-off { display: none; }
 
-  /* ---------- Brand ---------- */
+  /* ---------- brand ---------- */
   #mc-brand {
     position: absolute;
-    right: 12px;
-    bottom: 10px;
-    display: none;
     font-size: 10px;
-    letter-spacing: 0.26em;
+    letter-spacing: 0.3em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.34);
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    font-weight: 600;
+    background: linear-gradient(90deg, var(--mc-a1), var(--mc-a2), var(--mc-a3));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
   }
-  #mc-brand.on { display: block; }
-  #mc-brand b { color: var(--mc-accent-dim); font-weight: 600; }
 
-  /* ---------- Menu ---------- */
+  /* ---------- layout editing ---------- */
+  #mc-root.mc-editing .mc-panel,
+  #mc-root.mc-editing #mc-brand {
+    pointer-events: auto;
+    cursor: grab;
+    outline: 1px dashed rgba(255, 255, 255, 0.45);
+    outline-offset: 3px;
+  }
+  #mc-root.mc-editing .mc-panel:active { cursor: grabbing; }
+  #mc-editbar {
+    position: absolute;
+    left: 50%;
+    top: 14px;
+    transform: translateX(-50%);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: #08131c;
+    background: linear-gradient(90deg, var(--mc-a1), var(--mc-a2));
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    display: none;
+  }
+  #mc-root.mc-editing #mc-editbar { display: block; }
+
+  /* ---------- menu ---------- */
   #mc-menu {
     position: absolute;
     inset: 0;
     display: none;
     align-items: center;
     justify-content: center;
-    padding: 18px;
-    background: rgba(3, 5, 8, 0.52);
-    backdrop-filter: blur(4px);
+    padding: 16px;
+    background: radial-gradient(120% 90% at 50% 0%, rgba(30, 22, 48, 0.55), rgba(4, 6, 10, 0.72));
+    backdrop-filter: blur(var(--mc-blur));
+    -webkit-backdrop-filter: blur(var(--mc-blur));
     pointer-events: auto;
-    animation: mc-fade 120ms ease-out;
   }
-  #mc-menu.on { display: flex; }
-  @keyframes mc-fade { from { opacity: 0; } to { opacity: 1; } }
+  #mc-menu.mc-on { display: flex; }
 
   #mc-panel {
-    width: min(760px, 100%);
+    width: min(780px, 100%);
     max-height: 88vh;
-    overflow: auto;
-    padding: 18px 20px 14px;
-    border-radius: 14px;
-    background: linear-gradient(180deg, rgba(19, 24, 31, 0.97), rgba(11, 14, 19, 0.97));
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 26px 90px rgba(0, 0, 0, 0.66);
+    display: flex;
+    flex-direction: column;
+    border-radius: 16px;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(26, 30, 44, 0.97), rgba(11, 14, 21, 0.98));
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 30px 100px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
-  #mc-panel::-webkit-scrollbar { width: 10px; }
-  #mc-panel::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 8px; }
-
-  #mc-head { display: flex; align-items: center; gap: 12px; }
+  #mc-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px 13px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  }
   #mc-logo {
-    width: 34px;
-    height: 34px;
+    width: 38px;
+    height: 38px;
     flex: none;
-    border-radius: 9px;
-    background: conic-gradient(from 140deg, #6ee7b7, #38bdf8, #a78bfa, #6ee7b7);
-    box-shadow: 0 0 18px rgba(110, 231, 183, 0.35);
+    border-radius: 11px;
+    background: linear-gradient(135deg, var(--mc-a1), var(--mc-a2) 55%, var(--mc-a3));
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #06231a;
+    color: #08131c;
     font-weight: 700;
-    font-size: 14px;
+    font-size: 15px;
   }
-  #mc-head .titles { flex: 1; }
+  #mc-head .titles { flex: 1; min-width: 0; }
   #mc-head h1 {
     margin: 0;
-    font-size: 16px;
-    letter-spacing: 0.18em;
+    font-size: 18px;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    font-weight: 600;
+    font-weight: 700;
+    background: linear-gradient(90deg, var(--mc-a1), var(--mc-a2), var(--mc-a3));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
-  #mc-head .sub { font-size: 10.5px; color: var(--mc-soft); letter-spacing: 0.06em; margin-top: 2px; }
+  #mc-head .sub { font-size: 10.5px; color: var(--mc-soft); letter-spacing: 0.05em; margin-top: 2px; }
   #mc-close {
-    pointer-events: auto;
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     flex: none;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.13);
     background: rgba(255, 255, 255, 0.05);
     color: #cbd6e1;
     font: inherit;
     font-size: 15px;
     cursor: pointer;
   }
-  #mc-close:hover { background: rgba(255, 255, 255, 0.11); color: #fff; }
+  #mc-close:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
 
-  .mc-group-title {
-    margin: 16px 0 8px;
-    font-size: 10px;
-    letter-spacing: 0.2em;
+  #mc-tabs { display: flex; gap: 4px; padding: 10px 14px 0; flex-wrap: wrap; }
+  .mc-tab {
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #77869a;
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    padding: 7px 12px 9px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--mc-soft);
+    cursor: pointer;
   }
-  .mc-group-title::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.13), transparent);
+  .mc-tab:hover { color: var(--mc-text); }
+  .mc-tab.on {
+    color: #fff;
+    border-bottom-color: var(--mc-a1);
+    text-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
   }
 
-  .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(224px, 1fr)); gap: 8px; }
+  #mc-body { padding: 14px 18px 6px; overflow: auto; }
+  #mc-body::-webkit-scrollbar { width: 10px; }
+  #mc-body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 8px; }
+  .mc-tabpage { display: none; }
+  .mc-tabpage.on { display: block; }
+
+  .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
 
   .mc-mod {
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    padding: 10px 12px;
-    border-radius: 9px;
+    padding: 11px 12px;
+    border-radius: 10px;
     background: rgba(255, 255, 255, 0.035);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.07);
     cursor: pointer;
     user-select: none;
     transition: background 90ms linear, border-color 90ms linear;
   }
-  .mc-mod:hover { background: rgba(255, 255, 255, 0.065); border-color: rgba(255, 255, 255, 0.12); }
-  .mc-mod.on { background: rgba(110, 231, 183, 0.09); border-color: rgba(110, 231, 183, 0.28); }
+  .mc-mod:hover { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.14); }
+  .mc-mod.on { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.24); }
   .mc-mod .txt { flex: 1; min-width: 0; }
-  .mc-mod .nm { font-size: 12.5px; color: #eef5fb; }
-  .mc-mod .ds { font-size: 10.5px; color: #8695a4; margin-top: 3px; line-height: 1.38; }
+  .mc-mod .nm { font-size: 12.5px; color: #f2f6fb; }
+  .mc-mod .ds { font-size: 10.5px; color: #8a99aa; margin-top: 3px; line-height: 1.4; }
   .mc-sw {
-    width: 34px;
-    height: 18px;
+    width: 36px;
+    height: 19px;
     flex: none;
     margin-top: 1px;
-    border-radius: 9px;
+    border-radius: 10px;
     background: rgba(255, 255, 255, 0.14);
     position: relative;
     transition: background 130ms linear;
@@ -1483,28 +1568,28 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     position: absolute;
     top: 2px;
     left: 2px;
-    width: 14px;
-    height: 14px;
+    width: 15px;
+    height: 15px;
     border-radius: 50%;
-    background: #aeb9c4;
+    background: #b7c2ce;
     transition: transform 130ms ease, background 130ms linear;
   }
-  .mc-mod.on .mc-sw { background: var(--mc-accent-dim); }
-  .mc-mod.on .mc-sw::after { transform: translateX(16px); background: #f2fff9; }
+  .mc-mod.on .mc-sw { background: linear-gradient(90deg, var(--mc-a1), var(--mc-a2)); }
+  .mc-mod.on .mc-sw::after { transform: translateX(17px); background: #fff; }
 
   .mc-slider {
     display: flex;
     flex-direction: column;
     gap: 7px;
-    padding: 10px 12px;
-    border-radius: 9px;
+    padding: 11px 12px;
+    border-radius: 10px;
     background: rgba(255, 255, 255, 0.035);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.07);
   }
   .mc-slider .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
   .mc-slider .nm { font-size: 12.5px; }
-  .mc-slider .val { font-size: 11px; color: var(--mc-accent); font-variant-numeric: tabular-nums; }
-  .mc-slider .ds { font-size: 10.5px; color: #8695a4; }
+  .mc-slider .val { font-size: 11px; color: var(--mc-a1); font-variant-numeric: tabular-nums; }
+  .mc-slider .ds { font-size: 10.5px; color: #8a99aa; }
   .mc-slider input[type="range"] {
     -webkit-appearance: none;
     appearance: none;
@@ -1517,70 +1602,92 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
   }
   .mc-slider input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 13px;
-    height: 13px;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
-    background: var(--mc-accent);
-    border: 0;
-    box-shadow: 0 0 8px rgba(110, 231, 183, 0.55);
+    background: linear-gradient(180deg, var(--mc-a1), var(--mc-a2));
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.25);
   }
   .mc-slider input[type="range"]::-moz-range-thumb {
-    width: 13px;
-    height: 13px;
+    width: 14px;
+    height: 14px;
     border: 0;
     border-radius: 50%;
-    background: var(--mc-accent);
+    background: var(--mc-a1);
   }
 
+  .mc-seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mc-opt {
+    font: inherit;
+    font-size: 11px;
+    text-transform: capitalize;
+    padding: 7px 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: #c8d4e0;
+    cursor: pointer;
+  }
+  .mc-opt:hover { background: rgba(255, 255, 255, 0.1); }
+  .mc-opt.on {
+    border-color: transparent;
+    color: #08131c;
+    background: linear-gradient(90deg, var(--mc-a1), var(--mc-a2));
+  }
+  .mc-note { font-size: 10.5px; color: #8a99aa; line-height: 1.45; margin: 8px 0 0; }
+
   #mc-foot {
-    margin-top: 16px;
-    padding-top: 12px;
+    margin-top: 12px;
+    padding: 12px 18px;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     flex-wrap: wrap;
   }
-  #mc-foot .hint { flex: 1; font-size: 10.5px; color: #7c8b9b; min-width: 190px; }
+  #mc-foot .hint { flex: 1; font-size: 10.5px; color: #8493a3; min-width: 180px; }
   #mc-foot .hint kbd {
     font: inherit;
     padding: 1px 5px;
     border-radius: 4px;
     background: rgba(255, 255, 255, 0.1);
     border: 1px solid rgba(255, 255, 255, 0.16);
-    color: #dfe8f1;
+    color: #e3ebf3;
   }
   .mc-btn {
-    pointer-events: auto;
     font: inherit;
     font-size: 11px;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
-    padding: 7px 12px;
-    border-radius: 8px;
+    padding: 8px 13px;
+    border-radius: 9px;
     border: 1px solid rgba(255, 255, 255, 0.14);
     background: rgba(255, 255, 255, 0.05);
-    color: #d5e0ea;
+    color: #dbe4ee;
     cursor: pointer;
   }
-  .mc-btn:hover { background: rgba(255, 255, 255, 0.11); color: #fff; }
-  .mc-btn.accent { border-color: rgba(110, 231, 183, 0.45); color: #b9ffe4; background: rgba(110, 231, 183, 0.12); }
+  .mc-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+  .mc-btn.accent {
+    border: 0;
+    color: #08131c;
+    background: linear-gradient(90deg, var(--mc-a1), var(--mc-a2));
+  }
 </style>
 
-<div id="mc-root">
-  <div id="mc-hud">
+<div id="mc-root" class="mc-theme-aurora">
+  <div class="mc-panel" id="mc-hud" data-el="hud">
     <div class="row" id="mc-row-fps"><span class="k">FPS</span><span class="v" id="mc-fps">--</span></div>
     <div class="row" id="mc-row-cps"><span class="k">CPS</span><span class="v" id="mc-cps">0</span></div>
     <div class="row" id="mc-row-clock"><span class="k">Time</span><span class="v" id="mc-clock">--:--:--</span></div>
     <div class="row" id="mc-row-session"><span class="k">Session</span><span class="v" id="mc-session">0:00</span></div>
   </div>
 
-  <div id="mc-minimap-wrap">
-    <canvas id="mc-minimap" width="138" height="138"></canvas>
-    <div id="mc-minimap-hint">compass</div>
+  <div class="mc-panel" id="mc-minimap-wrap" data-el="minimap">
+    <canvas id="mc-minimap" width="144" height="144"></canvas>
+    <div id="mc-minimap-hint">live view</div>
   </div>
 
-  <div id="mc-keys">
+  <div class="mc-panel" id="mc-keys" data-el="keys">
     <div class="krow">
       <div class="mc-key" data-key="KeyW">W</div>
       <div class="mc-key" data-key="Space">SPACE</div>
@@ -1597,8 +1704,11 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     </div>
   </div>
 
+  <div class="mc-panel" id="mc-shortcuts" data-el="shortcuts"></div>
+
   <div id="mc-crosshair"></div>
-  <div id="mc-brand">MY<b>CLIENT</b></div>
+  <div id="mc-brand" data-el="brand">MyClient</div>
+  <div id="mc-editbar">Drag the panels where you want them. Press Done in the panel.</div>
 
   <div id="mc-menu">
     <div id="mc-panel">
@@ -1608,13 +1718,15 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
           <h1>MyClient</h1>
           <div class="sub">Client mods for Eaglercraft 26.2</div>
         </div>
-        <button id="mc-close" title="Close (Left Shift)">✕</button>
+        <button id="mc-close" title="Close">✕</button>
       </div>
+      <div id="mc-tabs"></div>
       <div id="mc-body"></div>
       <div id="mc-foot">
-        <div class="hint">Tap <kbd>Left Shift</kbd> to open or close this panel. Hold <kbd>C</kbd> to zoom.</div>
+        <div class="hint" id="mc-foot-hint">Tap <kbd>Right Shift</kbd> to open this panel. Hold <kbd>C</kbd> to zoom.</div>
         <button class="mc-btn" id="mc-fullscreen">Fullscreen</button>
-        <button class="mc-btn accent" id="mc-reset">Reset</button>
+        <button class="mc-btn" id="mc-reset-layout">Reset layout</button>
+        <button class="mc-btn accent" id="mc-reset">Reset all</button>
       </div>
     </div>
   </div>
@@ -1624,17 +1736,50 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
 (function () {
   "use strict";
 
-  var STORE = "myclient.settings.v1";
+  /* The game clears its WebGL buffer after each frame, so a copy of the screen
+     comes back empty. Ask for a kept buffer so the minimap can copy real frames. */
+  (function keepDrawingBuffer() {
+    var protos = [];
+    if (window.HTMLCanvasElement) protos.push(HTMLCanvasElement.prototype);
+    if (window.OffscreenCanvas) protos.push(OffscreenCanvas.prototype);
+    for (var p = 0; p < protos.length; p++) {
+      (function (proto) {
+        if (!proto || !proto.getContext) return;
+        var original = proto.getContext;
+        var patched = function (type, attrs) {
+          if (/webgl/i.test(String(type))) {
+            var next = {};
+            if (attrs) for (var a in attrs) next[a] = attrs[a];
+            next.preserveDrawingBuffer = true;
+            next.failIfMajorPerformanceCaveat = false;
+            attrs = next;
+          }
+          return original.call(this, type, attrs);
+        };
+        patched.mcPatched = true;
+        proto.getContext = patched;
+      })(protos[p]);
+    }
+  })();
+
+  var STORE = "myclient.settings.v2";
   var DEFAULTS = {
-    fps: true, cps: true, clock: false, session: false, keys: true,
-    minimap: true, crosshair: false, brand: true,
-    brightness: 1, saturation: 1, zoom: 1.8, hudScale: 1
+    /* HUD toggles */
+    fps: true, cps: true, clock: false, session: false, keys: true, shortcuts: true,
+    minimap: true, brand: true, crosshair: false,
+    /* visual */
+    theme: "aurora", brightness: 1, saturation: 1, zoom: 1.8, hudScale: 1, perf: false,
+    /* behaviour */
+    menuKey: "right", inGameOnly: true, minimapMode: "live",
+    shortcutKeys: ["Tab", "KeyQ", "KeyE"],
+    layout: {}
   };
   var s = {};
-  for (var dk in DEFAULTS) s[dk] = DEFAULTS[dk];
+  function clone(v) { return JSON.parse(JSON.stringify(v)); }
+  for (var dk in DEFAULTS) s[dk] = clone(DEFAULTS[dk]);
   try {
     var saved = JSON.parse(localStorage.getItem(STORE) || "{}");
-    for (var sk in s) if (typeof saved[sk] === typeof s[sk]) s[sk] = saved[sk];
+    for (var sk in s) if (saved[sk] !== undefined && typeof saved[sk] === typeof s[sk]) s[sk] = saved[sk];
   } catch (e) {}
   function save() { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
 
@@ -1642,73 +1787,149 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
   var hud = document.getElementById("mc-hud");
   var menu = document.getElementById("mc-menu");
   var body = document.getElementById("mc-body");
+  var tabsBar = document.getElementById("mc-tabs");
   var wrap = document.getElementById("mc-minimap-wrap");
   var keys = document.getElementById("mc-keys");
+  var shortcuts = document.getElementById("mc-shortcuts");
   var cross = document.getElementById("mc-crosshair");
   var brand = document.getElementById("mc-brand");
+  var editbar = document.getElementById("mc-editbar");
+  var footHint = document.getElementById("mc-foot-hint");
 
+  function el(id) { return document.getElementById(id); }
+
+  /* ================= settings schema ================= */
   var TOGGLES = [
-    { id: "fps", group: "HUD", name: "FPS counter", desc: "Frame rate of the game loop." },
-    { id: "cps", group: "HUD", name: "CPS counter", desc: "Clicks per second on the left button." },
-    { id: "clock", group: "HUD", name: "Clock", desc: "Local time of day." },
-    { id: "session", group: "HUD", name: "Session timer", desc: "Time since this page was loaded." },
-    { id: "keys", group: "HUD", name: "Keystrokes", desc: "WASD, space, shift and mouse keys." },
-    { id: "minimap", group: "HUD", name: "Minimap", desc: "Compass ring. The heading is estimated from mouse movement, because the game does not expose world data." },
-    { id: "crosshair", group: "HUD", name: "Extra crosshair", desc: "Small dot in the centre of the screen." },
-    { id: "brand", group: "HUD", name: "MyClient watermark", desc: "Small label in the bottom right corner." }
+    { id: "fps", tab: "hud", name: "FPS counter", desc: "Frame rate of the game loop." },
+    { id: "cps", tab: "hud", name: "CPS counter", desc: "Clicks per second, left button." },
+    { id: "clock", tab: "hud", name: "Clock", desc: "Local time of day." },
+    { id: "session", tab: "hud", name: "Session timer", desc: "Time since this page loaded." },
+    { id: "keys", tab: "hud", name: "Keystrokes", desc: "WASD, space, shift and mouse keys." },
+    { id: "shortcuts", tab: "hud", name: "Shortcut boxes", desc: "Your own key boxes. Set them in the Shortcuts tab." },
+    { id: "minimap", tab: "hud", name: "Minimap", desc: "Live view of the game screen, or a compass." },
+    { id: "crosshair", tab: "hud", name: "Extra crosshair", desc: "Small dot in the centre of the screen." },
+    { id: "brand", tab: "hud", name: "Watermark", desc: "MyClient label on the HUD." },
+    { id: "inGameOnly", tab: "hud", name: "Only in game", desc: "Hide every overlay while the game is not in a world." },
+    { id: "perf", tab: "visual", name: "Performance mode", desc: "Turns off blur, screen filters and fast minimap copies. Helps most on weak phones." }
   ];
   var SLIDERS = [
-    { id: "brightness", group: "Visual", name: "Brightness", min: 0.6, max: 2, step: 0.05, fmt: function (v) { return v.toFixed(2) + "x"; }, desc: "Brightens the game image. It is a CSS filter, not fullbright." },
-    { id: "saturation", group: "Visual", name: "Saturation", min: 0.2, max: 2, step: 0.05, fmt: function (v) { return v.toFixed(2) + "x"; }, desc: "Colour strength of the game image." },
-    { id: "zoom", group: "Visual", name: "Zoom level", min: 1.2, max: 3, step: 0.1, fmt: function (v) { return v.toFixed(1) + "x"; }, desc: "How far the view scales while you hold C." },
-    { id: "hudScale", group: "Visual", name: "HUD scale", min: 0.7, max: 1.6, step: 0.05, fmt: function (v) { return Math.round(v * 100) + "%"; }, desc: "Size of the MyClient overlays." }
+    { id: "brightness", tab: "visual", name: "Brightness", min: 0.6, max: 2, step: 0.05, fmt: function (v) { return v.toFixed(2) + "x"; }, desc: "Brightens the game image. It is a CSS filter, not fullbright." },
+    { id: "saturation", tab: "visual", name: "Saturation", min: 0.2, max: 2, step: 0.05, fmt: function (v) { return v.toFixed(2) + "x"; }, desc: "Colour strength of the game image." },
+    { id: "zoom", tab: "visual", name: "Zoom level", min: 1.2, max: 3, step: 0.1, fmt: function (v) { return v.toFixed(1) + "x"; }, desc: "How far the view scales while you hold C." },
+    { id: "hudScale", tab: "visual", name: "HUD scale", min: 0.7, max: 1.6, step: 0.05, fmt: function (v) { return Math.round(v * 100) + "%"; }, desc: "Size of the MyClient overlays." }
   ];
+  var TABS = [
+    { id: "hud", name: "HUD" },
+    { id: "visual", name: "Visual" },
+    { id: "layout", name: "Layout" },
+    { id: "shortcuts", name: "Shortcuts" },
+    { id: "settings", name: "Settings" }
+  ];
+  var THEMES = ["aurora", "ember", "frost", "grove", "mono"];
+  var KEY_NAMES = { ShiftLeft: "L SHIFT", ShiftRight: "R SHIFT", Space: "SPACE", ControlLeft: "L CTRL", ControlRight: "R CTRL", AltLeft: "L ALT", AltRight: "R ALT", Tab: "TAB", Escape: "ESC", Enter: "ENTER", Backspace: "BACK", CapsLock: "CAPS" };
 
-  /* ---------- Menu build ---------- */
-  function groupsOf(list) {
-    var out = [];
-    for (var i = 0; i < list.length; i++) {
-      if (out.indexOf(list[i].group) < 0) out.push(list[i].group);
+  function keyLabel(code) {
+    if (KEY_NAMES[code]) return KEY_NAMES[code];
+    if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+    if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+    if (/^F([1-9]|1[0-2])$/.test(code)) return code;
+    return code;
+  }
+
+  /* ================= panel build ================= */
+  function buildTabs() {
+    var h = "";
+    for (var i = 0; i < TABS.length; i++) {
+      h += '<button class="mc-tab' + (i === 0 ? " on" : "") + '" data-tab="' + TABS[i].id + '">' + TABS[i].name + "</button>";
     }
+    tabsBar.innerHTML = h;
+    var btns = tabsBar.querySelectorAll(".mc-tab");
+    for (var b = 0; b < btns.length; b++) {
+      (function (node) {
+        node.addEventListener("click", function () { showTab(node.getAttribute("data-tab")); });
+      })(btns[b]);
+    }
+  }
+
+  function showTab(id) {
+    var btns = tabsBar.querySelectorAll(".mc-tab");
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle("on", btns[i].getAttribute("data-tab") === id);
+    var pages = body.querySelectorAll(".mc-tabpage");
+    for (var j = 0; j < pages.length; j++) pages[j].classList.toggle("on", pages[j].getAttribute("data-page") === id);
+  }
+
+  function togglesHtml(list) {
+    var h = "";
+    for (var i = 0; i < list.length; i++) {
+      var t = list[i];
+      h += '<div class="mc-mod" data-mod="' + t.id + '">'
+        + '<div class="txt"><div class="nm">' + t.name + '</div><div class="ds">' + t.desc + "</div></div>"
+        + '<div class="mc-sw"></div></div>';
+    }
+    return h;
+  }
+  function slidersHtml(list) {
+    var h = "";
+    for (var i = 0; i < list.length; i++) {
+      var sl = list[i];
+      h += '<div class="mc-slider">'
+        + '<div class="top"><span class="nm">' + sl.name + '</span><span class="val" data-val="' + sl.id + '"></span></div>'
+        + '<input type="range" min="' + sl.min + '" max="' + sl.max + '" step="' + sl.step + '" data-range="' + sl.id + '" />'
+        + '<div class="ds">' + sl.desc + "</div></div>";
+    }
+    return h;
+  }
+  function pickTab(list, tab) {
+    var out = [];
+    for (var i = 0; i < list.length; i++) if (list[i].tab === tab) out.push(list[i]);
     return out;
   }
 
-  function buildMenu() {
-    var html = "";
-    var groups = groupsOf(TOGGLES.concat(SLIDERS));
-    for (var g = 0; g < groups.length; g++) {
-      html += '<div class="mc-group-title">' + groups[g] + "</div>";
-      html += '<div class="mc-grid">';
-      var i;
-      for (i = 0; i < TOGGLES.length; i++) {
-        var t = TOGGLES[i];
-        if (t.group !== groups[g]) continue;
-        html += '<div class="mc-mod" data-mod="' + t.id + '">'
-          + '<div class="txt"><div class="nm">' + t.name + '</div><div class="ds">' + t.desc + "</div></div>"
-          + '<div class="mc-sw"></div></div>';
-      }
-      for (i = 0; i < SLIDERS.length; i++) {
-        var sl = SLIDERS[i];
-        if (sl.group !== groups[g]) continue;
-        html += '<div class="mc-slider" data-slider="' + sl.id + '">'
-          + '<div class="top"><span class="nm">' + sl.name + '</span><span class="val" data-val="' + sl.id + '"></span></div>'
-          + '<input type="range" min="' + sl.min + '" max="' + sl.max + '" step="' + sl.step + '" data-range="' + sl.id + '" />'
-          + '<div class="ds">' + sl.desc + "</div></div>";
-      }
-      html += "</div>";
-    }
-    body.innerHTML = html;
+  function buildPanel() {
+    buildTabs();
+    var h = "";
 
-    var toggles = body.querySelectorAll(".mc-mod");
-    for (var a = 0; a < toggles.length; a++) {
+    h += '<div class="mc-tabpage on" data-page="hud"><div class="mc-grid">' + togglesHtml(pickTab(TOGGLES, "hud")) + "</div>"
+      + '<div class="mc-grid" style="margin-top:8px"><div class="mc-slider"><div class="top"><span class="nm">Minimap mode</span></div>'
+      + '<div class="mc-seg" data-seg="minimapMode"><button class="mc-opt" data-val="live">Live view</button><button class="mc-opt" data-val="compass">Compass</button></div>'
+      + '<div class="ds">Live view copies the game screen into the circle. Compass shows only directions.</div></div></div></div>';
+
+    var themeBtns = "";
+    for (var t = 0; t < THEMES.length; t++) themeBtns += '<button class="mc-opt" data-val="' + THEMES[t] + '">' + THEMES[t] + "</button>";
+    h += '<div class="mc-tabpage" data-page="visual"><div class="mc-grid">' + slidersHtml(pickTab(SLIDERS, "visual")) + "</div>"
+      + '<div class="mc-grid" style="margin-top:8px">' + togglesHtml(pickTab(TOGGLES, "visual")) + "</div>"
+      + '<div class="mc-note">Theme</div><div class="mc-seg" data-seg="theme" style="margin-top:6px">' + themeBtns + "</div></div>";
+
+    h += '<div class="mc-tabpage" data-page="layout">'
+      + '<div class="mc-grid"><div class="mc-mod" data-mod="editLayout"><div class="txt"><div class="nm">Edit layout</div>'
+      + '<div class="ds">Turn this on, then drag each panel to a new place. Positions are saved.</div></div><div class="mc-sw"></div></div></div>'
+      + '<p class="mc-note">Each panel keeps its own place on screen. Use "Reset layout" at the bottom to put them back.</p></div>';
+
+    h += '<div class="mc-tabpage" data-page="shortcuts">'
+      + '<div class="mc-note" style="margin-top:0">Your shortcut boxes. Press Add, then press the key you want. Click a box to send that key to the game.</div>'
+      + '<div id="mc-sc-list" style="margin-top:10px"></div>'
+      + '<div class="mc-seg" style="margin-top:10px"><button class="mc-btn" id="mc-add-key">Add key</button>'
+      + '<button class="mc-btn" id="mc-clear-keys">Clear</button></div></div>';
+
+    h += '<div class="mc-tabpage" data-page="settings">'
+      + '<div class="mc-note" style="margin-top:0">Menu key</div>'
+      + '<div class="mc-seg" data-seg="menuKey" style="margin-top:6px"><button class="mc-opt" data-val="right">Right Shift</button><button class="mc-opt" data-val="left">Left Shift</button></div>'
+      + '<p class="mc-note">Tap the key to open the panel. A hold does nothing, so sprinting still works.</p>'
+      + '<div class="mc-note">On weak machines, turn on Performance mode in the Visual tab.</div></div>';
+
+    body.innerHTML = h;
+
+    var mods = body.querySelectorAll(".mc-mod");
+    for (var a = 0; a < mods.length; a++) {
       (function (node) {
         node.addEventListener("click", function () {
           var id = node.getAttribute("data-mod");
+          if (id === "editLayout") { setEditing(!editing); return; }
           s[id] = !s[id];
           save();
           sync();
         });
-      })(toggles[a]);
+      })(mods[a]);
     }
     var ranges = body.querySelectorAll("input[type=range]");
     for (var b = 0; b < ranges.length; b++) {
@@ -1718,48 +1939,122 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
           s[id] = Number(node.value);
           save();
           sync();
-          if (id === "zoom") applyZoom();
         });
       })(ranges[b]);
     }
+    var segs = body.querySelectorAll(".mc-seg");
+    for (var c = 0; c < segs.length; c++) {
+      (function (seg) {
+        var key = seg.getAttribute("data-seg");
+        seg.addEventListener("click", function (e) {
+          var btn = e.target.closest ? e.target.closest(".mc-opt") : null;
+          if (!btn) return;
+          s[key] = btn.getAttribute("data-val");
+          save();
+          sync();
+        });
+      })(segs[c]);
+    }
+    el("mc-add-key").addEventListener("click", startCapture);
+    el("mc-clear-keys").addEventListener("click", function () {
+      s.shortcutKeys = [];
+      save();
+      sync();
+      renderShortcutEditor();
+    });
+    renderShortcutEditor();
   }
 
-  function sync() {
-    for (var i = 0; i < TOGGLES.length; i++) {
-      var id = TOGGLES[i].id;
-      var node = body.querySelector('.mc-mod[data-mod="' + id + '"]');
-      if (node) node.classList.toggle("on", !!s[id]);
+  function renderShortcutEditor() {
+    var box = el("mc-sc-list");
+    if (!box) return;
+    var h = "";
+    for (var i = 0; i < s.shortcutKeys.length; i++) {
+      h += '<div class="mc-sc-row"><span class="mc-key">' + keyLabel(s.shortcutKeys[i]) + '</span>'
+        + '<button class="mc-btn" data-del="' + i + '">Remove</button></div>';
     }
-    for (var j = 0; j < SLIDERS.length; j++) {
-      var sl = SLIDERS[j];
+    box.innerHTML = h || '<p class="mc-note">No keys yet. Press Add key.</p>';
+    var dels = box.querySelectorAll("[data-del]");
+    for (var d = 0; d < dels.length; d++) {
+      (function (node) {
+        node.addEventListener("click", function () {
+          s.shortcutKeys.splice(Number(node.getAttribute("data-del")), 1);
+          save();
+          sync();
+          renderShortcutEditor();
+        });
+      })(dels[d]);
+    }
+  }
+
+  var capturing = false;
+  function startCapture() {
+    capturing = true;
+    var btn = el("mc-add-key");
+    if (btn) btn.textContent = "Press a key…";
+  }
+  function endCapture() {
+    capturing = false;
+    var btn = el("mc-add-key");
+    if (btn) btn.textContent = "Add key";
+  }
+
+  /* ================= sync state to DOM ================= */
+  function sync() {
+    var i;
+    for (i = 0; i < TOGGLES.length; i++) {
+      var node = body.querySelector('.mc-mod[data-mod="' + TOGGLES[i].id + '"]');
+      if (node) node.classList.toggle("on", !!s[TOGGLES[i].id]);
+    }
+    var layoutNode = body.querySelector('.mc-mod[data-mod="editLayout"]');
+    if (layoutNode) layoutNode.classList.toggle("on", editing);
+
+    for (i = 0; i < SLIDERS.length; i++) {
+      var sl = SLIDERS[i];
       var range = body.querySelector('input[data-range="' + sl.id + '"]');
       var val = body.querySelector('[data-val="' + sl.id + '"]');
       if (range && document.activeElement !== range) range.value = s[sl.id];
       if (val) val.textContent = sl.fmt(s[sl.id]);
     }
-    document.getElementById("mc-row-fps").hidden = !s.fps;
-    document.getElementById("mc-row-cps").hidden = !s.cps;
-    document.getElementById("mc-row-clock").hidden = !s.clock;
-    document.getElementById("mc-row-session").hidden = !s.session;
-    hud.classList.toggle("on", !!(s.fps || s.cps || s.clock || s.session));
-    wrap.classList.toggle("on", !!s.minimap);
-    keys.classList.toggle("on", !!s.keys);
-    cross.classList.toggle("on", !!s.crosshair);
-    brand.classList.toggle("on", !!s.brand);
+    var segs = body.querySelectorAll(".mc-seg");
+    for (i = 0; i < segs.length; i++) {
+      var key = segs[i].getAttribute("data-seg");
+      var opts = segs[i].querySelectorAll(".mc-opt");
+      for (var o = 0; o < opts.length; o++) {
+        opts[o].classList.toggle("on", opts[o].getAttribute("data-val") === s[key]);
+      }
+    }
+
+    el("mc-row-fps").hidden = !s.fps;
+    el("mc-row-cps").hidden = !s.cps;
+    el("mc-row-clock").hidden = !s.clock;
+    el("mc-row-session").hidden = !s.session;
+
+    hud.classList.toggle("mc-off", !(s.fps || s.cps || s.clock || s.session));
+    wrap.classList.toggle("mc-off", !s.minimap);
+    keys.classList.toggle("mc-off", !s.keys);
+    shortcuts.classList.toggle("mc-off", !s.shortcuts || s.shortcutKeys.length === 0);
+    cross.classList.toggle("mc-off", !s.crosshair);
+    brand.classList.toggle("mc-off", !s.brand);
+
+    for (i = 0; i < THEMES.length; i++) root.classList.toggle("mc-theme-" + THEMES[i], s.theme === THEMES[i]);
+    root.classList.toggle("mc-perf", !!s.perf);
     root.style.setProperty("--mc-scale", s.hudScale);
+    footHint.innerHTML = "Tap <kbd>" + (s.menuKey === "right" ? "Right Shift" : "Left Shift") + "</kbd> to open this panel. Hold <kbd>C</kbd> to zoom.";
+
+    renderShortcuts();
     applyVisual();
+    applyVisibility();
   }
 
-  /* ---------- Game canvas hooks ---------- */
+  /* ================= game canvas hooks ================= */
   var canvas = null;
   var zooming = false;
 
   function findCanvas() {
-    var frame = document.getElementById("game_frame");
-    if (!frame) return null;
-    return frame.querySelector("canvas");
+    var frame = el("game_frame");
+    return frame ? frame.querySelector("canvas") : null;
   }
-
   function applyZoom() {
     if (!canvas) return;
     var z = zooming ? s.zoom : 1;
@@ -1767,108 +2062,242 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     canvas.style.transform = z > 1 ? "scale(" + z + ")" : "";
     canvas.style.imageRendering = z > 1 ? "pixelated" : "";
   }
-
   function applyVisual() {
     if (!canvas) return;
     var filters = [];
-    if (s.brightness !== 1) filters.push("brightness(" + s.brightness + ")");
-    if (s.saturation !== 1) filters.push("saturate(" + s.saturation + ")");
+    if (!s.perf) {
+      if (s.brightness !== 1) filters.push("brightness(" + s.brightness + ")");
+      if (s.saturation !== 1) filters.push("saturate(" + s.saturation + ")");
+    }
     canvas.style.filter = filters.length ? filters.join(" ") : "";
     applyZoom();
   }
-
   function bindCanvas() {
     var found = findCanvas();
-    if (found && found !== canvas) {
-      canvas = found;
-      applyVisual();
-    }
+    if (found && found !== canvas) { canvas = found; applyVisual(); }
   }
-
-  function watchFrame() {
-    var frame = document.getElementById("game_frame");
+  (function watchFrame() {
+    var frame = el("game_frame");
     if (frame) {
       new MutationObserver(bindCanvas).observe(frame, { childList: true, subtree: true });
       bindCanvas();
       return;
     }
     setTimeout(watchFrame, 200);
-  }
-  watchFrame();
+  })();
 
-  /* ---------- Menu open / close ---------- */
-  var isOpen = false;
-  function setOpen(v) {
-    isOpen = v;
-    menu.classList.toggle("on", v);
+  /* ================= in-game gating ================= */
+  var lastLockAt = 0;
+  document.addEventListener("pointerlockchange", function () {
+    if (document.pointerLockElement) lastLockAt = performance.now();
+  });
+  function inGame() {
+    if (document.pointerLockElement) return true;
+    return lastLockAt > 0 && performance.now() - lastLockAt < 4000;
+  }
+  function applyVisibility() {
+    var hide = !!s.inGameOnly && !inGame() && !isOpen && !editing;
+    root.classList.toggle("mc-hidden", hide);
+  }
+
+  /* ================= layout drag ================= */
+  var editing = false;
+  var ELEMENTS = { hud: hud, minimap: wrap, keys: keys, shortcuts: shortcuts, brand: brand };
+  var DEFAULT_POS = {
+    hud: { x: 0.012, y: 0.02 },
+    minimap: { x: 0.845, y: 0.02 },
+    keys: { x: 0.012, y: 0.8 },
+    shortcuts: { x: 0.83, y: 0.8 },
+    brand: { x: 0.9, y: 0.965 }
+  };
+
+  function positionName(name) {
+    var node = ELEMENTS[name];
+    if (!node) return;
+    var pos = s.layout[name] || DEFAULT_POS[name];
+    node.style.left = (pos.x * 100).toFixed(3) + "%";
+    node.style.top = (pos.y * 100).toFixed(3) + "%";
+    node.style.right = "auto";
+    node.style.bottom = "auto";
+  }
+  function positionAll() {
+    for (var n in ELEMENTS) positionName(n);
+  }
+
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+  function makeDraggable(name, node) {
+    node.addEventListener("mousedown", function (e) {
+      if (!editing) return;
+      e.preventDefault();
+      var rect = node.getBoundingClientRect();
+      var ox = e.clientX - rect.left;
+      var oy = e.clientY - rect.top;
+      function move(ev) {
+        var x = clamp01((ev.clientX - ox) / window.innerWidth);
+        var y = clamp01((ev.clientY - oy) / window.innerHeight);
+        node.style.left = (x * 100).toFixed(3) + "%";
+        node.style.top = (y * 100).toFixed(3) + "%";
+        node.style.right = "auto";
+        node.style.bottom = "auto";
+      }
+      function up(ev) {
+        window.removeEventListener("mousemove", move, true);
+        window.removeEventListener("mouseup", up, true);
+        var x = clamp01((ev.clientX - ox) / window.innerWidth);
+        var y = clamp01((ev.clientY - oy) / window.innerHeight);
+        s.layout[name] = { x: x, y: y };
+        save();
+      }
+      window.addEventListener("mousemove", move, true);
+      window.addEventListener("mouseup", up, true);
+    });
+  }
+  for (var en in ELEMENTS) makeDraggable(en, ELEMENTS[en]);
+
+  function setEditing(v) {
+    editing = v;
+    root.classList.toggle("mc-editing", v);
+    var node = body.querySelector('.mc-mod[data-mod="editLayout"]');
+    if (node) node.classList.toggle("on", v);
+    applyVisibility();
     if (v) {
       try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
     }
   }
-  document.getElementById("mc-close").addEventListener("click", function () { setOpen(false); });
+
+  /* ================= shortcuts HUD ================= */
+  function renderShortcuts() {
+    var h = "";
+    for (var i = 0; i < s.shortcutKeys.length; i++) {
+      var code = s.shortcutKeys[i];
+      h += '<div class="mc-key" data-short="' + code + '" data-key="' + code + '">' + keyLabel(code) + "</div>";
+    }
+    shortcuts.innerHTML = h;
+    var nodes = shortcuts.querySelectorAll("[data-short]");
+    for (var n = 0; n < nodes.length; n++) {
+      (function (node) {
+        node.addEventListener("click", function () {
+          if (editing) return;
+          pressKey(node.getAttribute("data-short"));
+        });
+      })(nodes[n]);
+    }
+  }
+
+  function pressKey(code) {
+    var opts = { code: code, key: code, bubbles: true, cancelable: true };
+    window.dispatchEvent(new KeyboardEvent("keydown", opts));
+    setTimeout(function () { window.dispatchEvent(new KeyboardEvent("keyup", opts)); }, 60);
+  }
+
+  /* ================= menu open / close ================= */
+  var isOpen = false;
+  function setOpen(v) {
+    isOpen = v;
+    menu.classList.toggle("mc-on", v);
+    if (v) {
+      root.classList.remove("mc-hidden");
+      try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
+    } else {
+      applyVisibility();
+    }
+  }
+  el("mc-close").addEventListener("click", function () { setOpen(false); });
   menu.addEventListener("mousedown", function (e) { if (e.target === menu) setOpen(false); });
-  document.getElementById("mc-reset").addEventListener("click", function () {
-    for (var k in DEFAULTS) s[k] = DEFAULTS[k];
-    save();
-    buildMenu();
-    sync();
-  });
-  document.getElementById("mc-fullscreen").addEventListener("click", function () {
+  el("mc-fullscreen").addEventListener("click", function () {
     try {
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen();
     } catch (e) {}
   });
+  el("mc-reset-layout").addEventListener("click", function () {
+    s.layout = {};
+    save();
+    positionAll();
+  });
+  el("mc-reset").addEventListener("click", function () {
+    for (var k in DEFAULTS) s[k] = clone(DEFAULTS[k]);
+    editing = false;
+    root.classList.remove("mc-editing");
+    save();
+    buildPanel();
+    positionAll();
+    sync();
+  });
 
-  /* ---------- Input ---------- */
-  var shiftDownAt = 0;
-  var state = { KeyW: false, KeyA: false, KeyS: false, KeyD: false, Space: false, ShiftLeft: false, mouse0: false, mouse2: false };
+  /* ================= input ================= */
+  var menuDownAt = 0;
+  var state = { KeyW: false, KeyA: false, KeyS: false, KeyD: false, Space: false, ShiftLeft: false, ShiftRight: false, mouse0: false, mouse2: false };
   var clicks = [];
 
+  var pressed = {};
   function paintKeys() {
-    var nodes = keys.querySelectorAll(".mc-key");
+    var nodes = root.querySelectorAll(".mc-key[data-key]");
     for (var i = 0; i < nodes.length; i++) {
-      var code = nodes[i].getAttribute("data-key");
-      nodes[i].classList.toggle("on", !!state[code]);
+      nodes[i].classList.toggle("on", !!pressed[nodes[i].getAttribute("data-key")]);
     }
+  }
+
+  function isMenuKey(e) {
+    return s.menuKey === "right" ? e.code === "ShiftRight" : e.code === "ShiftLeft";
   }
 
   window.addEventListener("keydown", function (e) {
     var code = e.code || e.key;
-    if (code in state) { state[code] = true; paintKeys(); }
+    if (capturing) {
+      if (code === "Escape") { endCapture(); return; }
+      if (s.shortcutKeys.indexOf(code) < 0) s.shortcutKeys.push(code);
+      save();
+      endCapture();
+      sync();
+      renderShortcutEditor();
+      return;
+    }
+    if (code in state) { state[code] = true; }
+    pressed[code] = true;
+    paintKeys();
     if (code === "KeyC" && !zooming) { zooming = true; applyZoom(); }
-    if (code === "ShiftLeft" && !e.repeat) shiftDownAt = performance.now();
+    if (isMenuKey(e) && !e.repeat) menuDownAt = performance.now();
     if (code === "Escape" && isOpen) setOpen(false);
   }, true);
 
   window.addEventListener("keyup", function (e) {
     var code = e.code || e.key;
-    if (code in state) { state[code] = false; paintKeys(); }
+    if (code in state) { state[code] = false; }
+    pressed[code] = false;
+    paintKeys();
     if (code === "KeyC") { zooming = false; applyZoom(); }
-    if (code === "ShiftLeft") {
-      var tap = shiftDownAt > 0 && performance.now() - shiftDownAt < 260;
-      shiftDownAt = 0;
+    if (isMenuKey(e)) {
+      var tap = menuDownAt > 0 && performance.now() - menuDownAt < 260;
+      menuDownAt = 0;
       if (tap) setOpen(!isOpen);
     }
   }, true);
 
   window.addEventListener("mousedown", function (e) {
     var code = "mouse" + e.button;
-    if (code in state) { state[code] = true; paintKeys(); }
+    if (code in state) { state[code] = true; }
+    pressed[code] = true;
+    paintKeys();
     if (e.button === 0) clicks.push(performance.now());
   }, true);
   window.addEventListener("mouseup", function (e) {
     var code = "mouse" + e.button;
-    if (code in state) { state[code] = false; paintKeys(); }
+    if (code in state) { state[code] = false; }
+    pressed[code] = false;
+    paintKeys();
   }, true);
   window.addEventListener("blur", function () {
     for (var k in state) state[k] = false;
+    pressed = {};
     paintKeys();
   });
 
-  /* ---------- Compass ---------- */
-  var mm = document.getElementById("mc-minimap");
-  var mmHint = document.getElementById("mc-minimap-hint");
+  /* ================= minimap ================= */
+  var mm = el("mc-minimap");
+  var mmHint = el("mc-minimap-hint");
+  var canvasBlocked = false;
   var heading = 0;
 
   window.addEventListener("mousemove", function (e) {
@@ -1877,8 +2306,36 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     if (heading < 0) heading += 360;
   }, true);
 
+  function drawLive() {
+    var ctx = mm.getContext("2d");
+    var size = mm.width;
+    ctx.clearRect(0, 0, size, size);
+    if (!canvas) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2 - 2, 0, Math.PI * 2);
+    ctx.clip();
+    try {
+      ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, size, size);
+    } catch (e) {
+      canvasBlocked = true;
+      return;
+    }
+    ctx.restore();
+
+    try {
+      var data = ctx.getImageData(0, 0, size, size).data;
+      var lit = 0;
+      for (var i = 0; i < data.length; i += 4 * 311) {
+        if (data[i] + data[i + 1] + data[i + 2] > 12) lit++;
+      }
+      canvasBlocked = lit < 3;
+    } catch (e) {
+      canvasBlocked = true;
+    }
+  }
+
   function drawCompass() {
-    if (!s.minimap) return;
     var ctx = mm.getContext("2d");
     var size = mm.width;
     var r = size / 2 - 7;
@@ -1888,25 +2345,19 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
 
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(6, 14, 11, 0.55)";
+    ctx.fillStyle = "rgba(10, 15, 22, 0.55)";
     ctx.fill();
-    ctx.strokeStyle = "rgba(140, 235, 200, 0.55)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
     ctx.save();
     ctx.rotate((-heading * Math.PI) / 180);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.11)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
     ctx.lineWidth = 1;
     for (var g = -2; g <= 2; g++) {
-      ctx.beginPath();
-      ctx.moveTo(g * 30, -r);
-      ctx.lineTo(g * 30, r);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(-r, g * 30);
-      ctx.lineTo(r, g * 30);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(g * 32, -r); ctx.lineTo(g * 32, r); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-r, g * 32); ctx.lineTo(r, g * 32); ctx.stroke();
     }
     ctx.restore();
 
@@ -1915,11 +2366,9 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     ctx.textBaseline = "middle";
     for (var i = 0; i < 4; i++) {
       var ang = ((i * 90 - heading) * Math.PI) / 180;
-      var x = Math.sin(ang) * (r - 15);
-      var y = -Math.cos(ang) * (r - 15);
-      ctx.fillStyle = i === 0 ? "#6ee7b7" : "rgba(220, 240, 235, 0.72)";
+      ctx.fillStyle = i === 0 ? "#ffffff" : "rgba(225, 235, 245, 0.7)";
       ctx.font = (i === 0 ? "600 12px " : "11px ") + "ui-monospace, Menlo, monospace";
-      ctx.fillText(labels[i], x, y);
+      ctx.fillText(labels[i], Math.sin(ang) * (r - 16), -Math.cos(ang) * (r - 16));
     }
 
     for (var t = 0; t < 360; t += 15) {
@@ -1928,18 +2377,10 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       ctx.beginPath();
       ctx.moveTo(Math.sin(a2) * (r - 1), -Math.cos(a2) * (r - 1));
       ctx.lineTo(Math.sin(a2) * (r - (long ? 8 : 4)), -Math.cos(a2) * (r - (long ? 8 : 4)));
-      ctx.strokeStyle = long ? "rgba(160, 230, 215, 0.75)" : "rgba(160, 230, 215, 0.35)";
+      ctx.strokeStyle = long ? "rgba(255, 255, 255, 0.6)" : "rgba(255, 255, 255, 0.25)";
       ctx.lineWidth = 1;
       ctx.stroke();
     }
-
-    ctx.beginPath();
-    ctx.moveTo(0, -r + 16);
-    ctx.lineTo(-5, -r + 26);
-    ctx.lineTo(5, -r + 26);
-    ctx.closePath();
-    ctx.fillStyle = "#6ee7b7";
-    ctx.fill();
 
     ctx.beginPath();
     ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
@@ -1948,7 +2389,27 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     ctx.restore();
   }
 
-  /* ---------- HUD loop ---------- */
+  function updateMinimap() {
+    if (!s.minimap) return;
+    if (s.minimapMode === "compass") {
+      mmHint.textContent = document.pointerLockElement ? "compass · live" : "compass · est.";
+      mmHint.classList.toggle("live", !!document.pointerLockElement);
+      drawCompass();
+      return;
+    }
+    if (!canvas) { drawCompass(); mmHint.textContent = "waiting for game"; return; }
+    drawLive();
+    if (canvasBlocked) {
+      mmHint.textContent = "compass fallback";
+      mmHint.classList.remove("live");
+      drawCompass();
+    } else {
+      mmHint.textContent = "live view";
+      mmHint.classList.add("live");
+    }
+  }
+
+  /* ================= HUD loop ================= */
   var frames = 0;
   var lastFpsAt = performance.now();
   var fps = 0;
@@ -1967,33 +2428,32 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
   function two(n) { return n < 10 ? "0" + n : "" + n; }
 
   function updateHud() {
+    applyVisibility();
     if (s.fps) {
-      var node = document.getElementById("mc-fps");
+      var node = el("mc-fps");
       node.textContent = fps;
       node.classList.toggle("good", fps >= 55);
     }
     if (s.cps) {
       var cutoff = performance.now() - 1000;
       while (clicks.length && clicks[0] < cutoff) clicks.shift();
-      document.getElementById("mc-cps").textContent = clicks.length;
+      el("mc-cps").textContent = clicks.length;
     }
     if (s.clock) {
       var d = new Date();
-      document.getElementById("mc-clock").textContent = two(d.getHours()) + ":" + two(d.getMinutes()) + ":" + two(d.getSeconds());
+      el("mc-clock").textContent = two(d.getHours()) + ":" + two(d.getMinutes()) + ":" + two(d.getSeconds());
     }
     if (s.session) {
       var secs = Math.floor((performance.now() - sessionStart) / 1000);
-      document.getElementById("mc-session").textContent = Math.floor(secs / 60) + ":" + two(secs % 60);
+      el("mc-session").textContent = Math.floor(secs / 60) + ":" + two(secs % 60);
     }
-    if (s.minimap) {
-      mmHint.textContent = document.pointerLockElement ? "heading (live)" : "heading (est.)";
-      mmHint.classList.toggle("live", !!document.pointerLockElement);
-      drawCompass();
-    }
+    updateMinimap();
   }
-  setInterval(updateHud, 100);
 
-  buildMenu();
+  setInterval(updateHud, s.perf ? 400 : 150);
+
+  buildPanel();
+  positionAll();
   sync();
   updateHud();
 
@@ -2001,7 +2461,8 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     settings: s,
     open: function () { setOpen(true); },
     close: function () { setOpen(false); },
-    save: save
+    save: save,
+    resetLayout: function () { s.layout = {}; save(); positionAll(); }
   };
 })();
 </script>
