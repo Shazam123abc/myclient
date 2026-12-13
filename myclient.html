@@ -1480,6 +1480,75 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
   }
   .launch-link:hover { color: var(--accent); }
 
+  /* launcher pages */
+  .launch-page { display: none; flex-direction: column; gap: 13px; }
+  #mc-shell.mc-page-on .launch-nav { display: none; }
+  #mc-shell.mc-page-on .launch-page { display: flex; }
+  .launch-back {
+    align-self: flex-start;
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--faint);
+    background: none;
+    border: 0;
+    padding: 4px 0;
+    cursor: pointer;
+  }
+  .launch-back:hover { color: #fff; }
+  .launch-page h2 { margin: 0; font-size: 24px; line-height: 1.1; letter-spacing: -0.02em; }
+  .launch-page p { margin: 0; font-size: 12.5px; line-height: 1.65; color: var(--faint); max-width: 36ch; }
+  .launch-facts { display: grid; gap: 7px; }
+  .launch-fact {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    font-size: 11.5px;
+    color: var(--faint);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .launch-fact b { color: #dbe5ef; font-weight: 600; }
+  .launch-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+  .launch-go {
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 10px 16px;
+    border-radius: 9px;
+    border: 0;
+    cursor: pointer;
+    color: #061016;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  }
+  .launch-go:hover { filter: brightness(1.08); }
+  .launch-ghost {
+    font: inherit;
+    font-size: 12.5px;
+    padding: 10px 14px;
+    border-radius: 9px;
+    cursor: pointer;
+    color: #c8d2de;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+  .launch-ghost:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
+  .launch-input {
+    font: inherit;
+    font-size: 12.5px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 9px;
+    color: #e6eef6;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .launch-input:focus { outline: none; border-color: var(--accent); }
+
   .launch-right {
     position: relative;
     display: flex;
@@ -1498,6 +1567,20 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     display: grid;
     place-items: center;
   }
+  .stage::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 1%;
+    width: 44%;
+    height: 22px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.6), transparent 72%);
+    filter: blur(7px);
+    pointer-events: none;
+    z-index: 0;
+  }
   .stage::before {
     content: "";
     position: absolute;
@@ -1509,6 +1592,7 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
   }
   #mc-skin-canvas {
     position: relative;
+    z-index: 1;
     width: 100%;
     height: 100%;
     display: block;
@@ -2033,6 +2117,13 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
             <div class="launch-name">MyClient</div>
             <div class="launch-ver">Eaglercraft 26.2 · client build</div>
           </div>
+        </div>
+        <div class="launch-page" id="mc-page">
+          <button class="launch-back" data-page="home">← Back</button>
+          <h2 id="mc-page-title">Singleplayer</h2>
+          <p id="mc-page-text"></p>
+          <div id="mc-page-body"></div>
+          <div class="launch-actions" id="mc-page-actions"></div>
         </div>
         <nav class="launch-nav" aria-label="Main menu">
           <button class="launch-item" data-nav="single">Singleplayer</button>
@@ -3517,11 +3608,11 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
     function box(x0, y0, z0, x1, y1, z1, t) {
       /* faces: front(-z), back(+z), right(+x), left(-x), top(+y), bottom(-y) */
       face([x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0], t.front, 1.0);
-      face([x1, y1, z1], [x0, y1, z1], [x0, y0, z1], [x1, y0, z1], t.back, 0.82);
-      face([x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1], t.right, 0.9);
-      face([x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0], t.left, 0.9);
-      face([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], t.top, 1.08);
-      face([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], t.bottom, 0.62);
+      face([x1, y1, z1], [x0, y1, z1], [x0, y0, z1], [x1, y0, z1], t.back, 0.72);
+      face([x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1], t.right, 0.84);
+      face([x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0], t.left, 0.8);
+      face([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], t.top, 1.12);
+      face([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], t.bottom, 0.48);
     }
 
     /* head */
@@ -3606,15 +3697,148 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       canvas.getContext("experimental-webgl", { alpha: true, antialias: true });
   } catch (e) { gl = null; }
 
-  if (!gl) {
-    if (fallback) {
-      fallback.hidden = false;
-      fallback.innerHTML = '<div><img src="' + current.data + '" alt="Player skin" /><div>This browser has no WebGL, so the model is shown flat.</div></div>';
-      canvas.style.display = "none";
+  if (!gl) startFlat();
+  else startViewer(gl);
+
+  /* Canvas 2D fallback: same boxes, same lighting, no WebGL needed. */
+  function startFlat() {
+    var ctx2 = null;
+    try { ctx2 = canvas.getContext("2d"); } catch (e) { ctx2 = null; }
+    if (!ctx2) {
+      if (fallback) {
+        fallback.hidden = false;
+        fallback.innerHTML = '<div><img src="' + current.data + '" alt="Player skin" /></div>';
+        canvas.style.display = "none";
+      }
+      return;
     }
+    var geo = buildGeometry();
+    var img = new Image();
+    var pix = null;
+    var colors = {};
+    img.onload = function () {
+      var off = document.createElement("canvas");
+      off.width = 64; off.height = 64;
+      var o = off.getContext("2d");
+      o.imageSmoothingEnabled = false;
+      o.drawImage(img, 0, 0, 64, 64);
+      try { pix = o.getImageData(0, 0, 64, 64).data; } catch (e) { pix = null; }
+    };
+    img.src = current.data;
+    refreshTexture = function (data) { img.src = data; colors = {}; };
+
+    function average(u0, v0, u1, v1) {
+      var key = u0 + "," + v0 + "," + u1 + "," + v1;
+      if (colors[key]) return colors[key];
+      var r = 0, g = 0, b = 0, n = 0;
+      if (pix) {
+        var x0 = Math.round(u0 * 64), x1 = Math.round(u1 * 64);
+        var y0 = Math.round(v0 * 64), y1 = Math.round(v1 * 64);
+        for (var y = y0; y < y1; y++) {
+          for (var x = x0; x < x1; x++) {
+            var i = (y * 64 + x) * 4;
+            if (pix[i + 3] < 20) continue;
+            r += pix[i]; g += pix[i + 1]; b += pix[i + 2]; n++;
+          }
+        }
+      }
+      var col = n ? [r / n, g / n, b / n] : [130, 130, 130];
+      colors[key] = col;
+      return col;
+    }
+
+    var yaw = 2.72, pitch = -0.04, dragging = false, lx = 0, lastMove = 0, raf = 0;
+    var proj = mat4(), view = mat4(), tmp = mat4();
+    var W = 1, H = 1, DPR = 1;
+
+    function resize() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.max(1, Math.round(canvas.clientWidth * DPR));
+      H = Math.max(1, Math.round(canvas.clientHeight * DPR));
+      canvas.width = W; canvas.height = H;
+    }
+
+    function frame(now) {
+      if (!dragging) {
+        if (!lastMove || now - lastMove > 2600) yaw += 0.0016;
+        if (lastMove && now - lastMove > 1200) lastMove = 0;
+      }
+      var bob = Math.sin(now / 1400) * 0.25;
+      perspective(proj, 0.5, W / H, 0.1, 400);
+      translate(view, 0, -16 + bob, -78);
+      rotateX(tmp, pitch); multiply(view, view, tmp);
+      rotateY(tmp, yaw); multiply(view, view, tmp);
+      var mvp = multiply(mat4(), proj, view);
+
+      ctx2.setTransform(1, 0, 0, 1, 0, 0);
+      ctx2.clearRect(0, 0, W, H);
+
+      var tris = [];
+      var n = geo.count;
+      for (var t = 0; t < n; t += 3) {
+        var pts = [];
+        var depth = 0;
+        for (var k = 0; k < 3; k++) {
+          var vi = t + k;
+          var x = geo.pos[vi * 3], y = geo.pos[vi * 3 + 1], z = geo.pos[vi * 3 + 2];
+          var vz = view[2] * x + view[6] * y + view[10] * z + view[14];
+          var cx = mvp[0] * x + mvp[4] * y + mvp[8] * z + mvp[12];
+          var cy = mvp[1] * x + mvp[5] * y + mvp[9] * z + mvp[13];
+          var cw = mvp[3] * x + mvp[7] * y + mvp[11] * z + mvp[15];
+          if (cw <= 0.001) { pts = null; break; }
+          pts.push([(cx / cw * 0.5 + 0.5) * W, (1 - (cy / cw * 0.5 + 0.5)) * H]);
+          depth += vz;
+        }
+        if (!pts) continue;
+        var u0 = geo.uv[t * 2], v0 = geo.uv[t * 2 + 1];
+        var u1 = geo.uv[(t + 2) * 2], v1 = geo.uv[(t + 2) * 2 + 1];
+        if (u0 > u1) { var s = u0; u0 = u1; u1 = s; }
+        if (v0 > v1) { var s2 = v0; v0 = v1; v1 = s2; }
+        tris.push({ p: pts, d: depth / 3, c: average(u0, v0, u1, v1), s: geo.shade[t] });
+      }
+      tris.sort(function (a, b) { return b.d - a.d; });
+      for (var i = 0; i < tris.length; i++) {
+        var tr = tris[i];
+        var r = Math.min(255, tr.c[0] * tr.s) | 0;
+        var g = Math.min(255, tr.c[1] * tr.s) | 0;
+        var b = Math.min(255, tr.c[2] * tr.s) | 0;
+        ctx2.fillStyle = "rgb(" + r + "," + g + "," + b + ")";
+        ctx2.beginPath();
+        ctx2.moveTo(tr.p[0][0], tr.p[0][1]);
+        ctx2.lineTo(tr.p[1][0], tr.p[1][1]);
+        ctx2.lineTo(tr.p[2][0], tr.p[2][1]);
+        ctx2.closePath();
+        ctx2.fill();
+      }
+      raf = requestAnimationFrame(frame);
+    }
+
+    function loop() {
+      if (!raf) raf = requestAnimationFrame(frame);
+    }
+    function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+    canvas.addEventListener("pointerdown", function (e) {
+      dragging = true; lx = e.clientX; canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener("pointermove", function (e) {
+      if (!dragging) return;
+      yaw += (e.clientX - lx) * 0.01;
+      lx = e.clientX;
+      lastMove = performance.now();
+    });
+    window.addEventListener("pointerup", function () { dragging = false; });
+    window.addEventListener("resize", resize);
+    resize();
+
+    var shell = document.getElementById("mc-shell");
+    function sync() {
+      if (shell && shell.classList.contains("mc-on")) loop();
+      else stop();
+    }
+    if (shell) new MutationObserver(sync).observe(shell, { attributes: true, attributeFilter: ["class"] });
+    sync();
     paintName();
-  } else {
-    startViewer(gl);
   }
 
   function startViewer(gl) {
@@ -3805,14 +4029,97 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
       else if (nav === "cosmetics") window.MyClient.goto("COSMETICS");
       else if (nav === "custom") window.MyClient.editor(true);
       else if (nav === "exit") { if (exitEl) exitEl.classList.add("mc-on"); }
-      else if (nav === "single" || nav === "multi" || nav === "join") {
-        window.MyClient.play();
-        window.MyClient.notify(nav === "single"
-          ? "The game menu is open. Choose <b>Singleplayer</b>."
-          : "The game menu is open. Choose <b>Multiplayer</b>.");
-      }
+      else if (nav === "single" || nav === "multi" || nav === "join") openPage(nav);
     });
   }
+
+  /* ================= launcher pages ================= */
+  var PAGES = {
+    single: {
+      title: "Singleplayer",
+      text: "Your worlds are saved by the game inside this browser. The client has no access to the world list, so press Open game menu and pick a world there.",
+      facts: [["Worlds", "Kept by the game"], ["Skin", "The model on the right"], ["Chat", "Right Shift menu"]]
+    },
+    multi: {
+      title: "Multiplayer",
+      text: "Server lists are kept by the game. Press Open game menu, then Multiplayer, and join a server as usual.",
+      facts: [["Servers", "Kept by the game"], ["Client mods", "Active in every server"], ["Chat", "Right Shift menu"]]
+    },
+    join: {
+      title: "Join Server",
+      text: "Type the server address here so you can copy it. Then press Open game menu and paste it into the game's own address box.",
+      input: true,
+      facts: [["Address format", "play.example.net"], ["Port", "Optional: :25565"], ["Copied", "By the button below"]]
+    }
+  };
+
+  function closePage() {
+    var shell = document.getElementById("mc-shell");
+    if (shell) shell.classList.remove("mc-page-on");
+  }
+
+  function openPage(key) {
+    var data = PAGES[key];
+    if (!data) return;
+    var shell = document.getElementById("mc-shell");
+    var title = document.getElementById("mc-page-title");
+    var text = document.getElementById("mc-page-text");
+    var body = document.getElementById("mc-page-body");
+    var acts = document.getElementById("mc-page-actions");
+    if (!shell || !title || !text || !body || !acts) return;
+    title.textContent = data.title;
+    text.textContent = data.text;
+    var h = '<div class="launch-facts">';
+    for (var i = 0; i < data.facts.length; i++) {
+      h += '<div class="launch-fact"><span>' + data.facts[i][0] + '</span><b>' + data.facts[i][1] + '</b></div>';
+    }
+    h += "</div>";
+    if (data.input) {
+      h += '<input class="launch-input" id="mc-join-addr" placeholder="play.example.net" spellcheck="false" autocomplete="off" />';
+    }
+    body.innerHTML = h;
+    if (data.input) {
+      var savedAddr = "";
+      try { savedAddr = localStorage.getItem("myclient.lastAddress") || ""; } catch (e) { savedAddr = ""; }
+      var addr = document.getElementById("mc-join-addr");
+      if (addr) {
+        addr.value = savedAddr;
+        addr.addEventListener("input", function () {
+          try { localStorage.setItem("myclient.lastAddress", addr.value.trim()); } catch (e) {}
+        });
+      }
+    }
+    acts.innerHTML = '<button class="launch-go" data-go="menu">Open game menu</button>'
+      + (data.input ? '<button class="launch-ghost" data-go="copy">Copy address</button>' : "")
+      + '<button class="launch-ghost" data-page="home">Close</button>';
+    shell.classList.add("mc-page-on");
+  }
+
+  document.addEventListener("click", function (e) {
+    var back = e.target.closest("[data-page='home']");
+    if (back) { closePage(); return; }
+    var go = e.target.closest("[data-go]");
+    if (!go) return;
+    var kind = go.getAttribute("data-go");
+    if (kind === "menu") {
+      closePage();
+      window.MyClient.play();
+      return;
+    }
+    if (kind === "copy") {
+      var addr = document.getElementById("mc-join-addr");
+      var val = addr ? addr.value.trim() : "";
+      if (!val) { window.MyClient.notify("Type a server address first."); return; }
+      var done = function () { window.MyClient.notify("Address copied. <b>" + val.replace(/</g, "&") + "</b>"); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).then(done, function () {
+          window.MyClient.notify("Copy failed. Select the text and press Ctrl+C.");
+        });
+      } else {
+        window.MyClient.notify("Copy is not allowed here. Select the text and press Ctrl+C.");
+      }
+    }
+  });
   var reloadBtn = document.getElementById("mc-exit-reload");
   if (reloadBtn) {
     reloadBtn.addEventListener("click", function () { location.reload(); });
@@ -3900,6 +4207,5 @@ var TeaVM=TeaVM||{};TeaVM.wasmGC=TeaVM.wasmGC||(()=>{let n=new Map;let e=null;le
   };
 })();
 </script>
-
 </body>
 </html>
